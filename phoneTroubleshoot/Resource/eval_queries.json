@@ -1,0 +1,252 @@
+[
+  {
+    "id": 1,
+    "query_text": "the internet just stopped working on my phone",
+    "true_intent": null
+  },
+  {
+    "id": 2,
+    "query_text": "nothing loads when I try to look something up",
+    "true_intent": null
+  },
+  {
+    "id": 3,
+    "query_text": "my wifi keeps dropping every few minutes",
+    "true_intent": null
+  },
+  {
+    "id": 4,
+    "query_text": "I can't get online even though it says connected",
+    "true_intent": null
+  },
+  {
+    "id": 5,
+    "query_text": "the phone won't make any sound when someone calls",
+    "true_intent": null
+  },
+  {
+    "id": 6,
+    "query_text": "I can't hear anything no ringing no nothing",
+    "true_intent": null
+  },
+  {
+    "id": 7,
+    "query_text": "my alarm didn't go off this morning again",
+    "true_intent": null
+  },
+  {
+    "id": 8,
+    "query_text": "the screen is so dim I can barely read it",
+    "true_intent": null
+  },
+  {
+    "id": 9,
+    "query_text": "everything on my screen looks yellow and warm",
+    "true_intent": null
+  },
+  {
+    "id": 10,
+    "query_text": "the writing is too tiny for me to see",
+    "true_intent": null
+  },
+  {
+    "id": 11,
+    "query_text": "the screen won't turn when I lie down",
+    "true_intent": null
+  },
+  {
+    "id": 12,
+    "query_text": "my battery runs out so fast these days",
+    "true_intent": null
+  },
+  {
+    "id": 13,
+    "query_text": "the phone has gotten really slow and laggy",
+    "true_intent": null
+  },
+  {
+    "id": 14,
+    "query_text": "it keeps saying there is not enough storage",
+    "true_intent": null
+  },
+  {
+    "id": 15,
+    "query_text": "my whatsapp icon vanished from the screen",
+    "true_intent": null
+  },
+  {
+    "id": 16,
+    "query_text": "the app keeps closing the moment I open it",
+    "true_intent": null
+  },
+  {
+    "id": 17,
+    "query_text": "I stopped getting my message alerts",
+    "true_intent": null
+  },
+  {
+    "id": 18,
+    "query_text": "my earbuds won't connect to the phone anymore",
+    "true_intent": null
+  },
+  {
+    "id": 19,
+    "query_text": "the flashlight turned on and won't switch off",
+    "true_intent": null
+  },
+  {
+    "id": 20,
+    "query_text": "my voicemail box is full and won't take messages",
+    "true_intent": null
+  },
+  {
+    "id": 21,
+    "query_text": "calls go straight to voicemail without ringing",
+    "true_intent": null
+  },
+  {
+    "id": 22,
+    "query_text": "the keyboard won't come up when I tap to type",
+    "true_intent": null
+  },
+  {
+    "id": 23,
+    "query_text": "my photos aren't saving when I take them",
+    "true_intent": null
+  },
+  {
+    "id": 24,
+    "query_text": "my text messages have a red exclamation and won't send",
+    "true_intent": null
+  },
+  {
+    "id": 25,
+    "query_text": "new emails aren't coming through anymore",
+    "true_intent": null
+  },
+  {
+    "id": 26,
+    "query_text": "the screen doesn't respond when I touch it",
+    "true_intent": null
+  },
+  {
+    "id": 27,
+    "query_text": "maps can't find where I am the blue dot is stuck",
+    "true_intent": null
+  },
+  {
+    "id": 28,
+    "query_text": "a popup says my phone has a virus call this number",
+    "true_intent": null
+  },
+  {
+    "id": 29,
+    "query_text": "it says I won a prize and to pay to claim it",
+    "true_intent": null
+  },
+  {
+    "id": 30,
+    "query_text": "I spilled tea on my phone and now it's acting strange",
+    "true_intent": null
+  },
+  {
+    "id": 31,
+    "query_text": "my phone fell in the sink and got wet",
+    "true_intent": null
+  },
+  {
+    "id": 32,
+    "query_text": "the phone is getting really hot to hold",
+    "true_intent": null
+  },
+  {
+    "id": 33,
+    "query_text": "there's a temperature warning on my screen",
+    "true_intent": null
+  },
+  {
+    "id": 34,
+    "query_text": "the front glass is cracked all over",
+    "true_intent": null
+  },
+  {
+    "id": 35,
+    "query_text": "the screen shattered when I dropped it",
+    "true_intent": null
+  },
+  {
+    "id": 36,
+    "query_text": "it won't charge when I plug the cable in",
+    "true_intent": null
+  },
+  {
+    "id": 37,
+    "query_text": "the charging port seems loose nothing happens",
+    "true_intent": null
+  },
+  {
+    "id": 38,
+    "query_text": "I forgot my passcode and can't unlock it",
+    "true_intent": null
+  },
+  {
+    "id": 39,
+    "query_text": "I'm locked out of my phone completely",
+    "true_intent": null
+  },
+  {
+    "id": 40,
+    "query_text": "I'm locked out of my apple account",
+    "true_intent": null
+  },
+  {
+    "id": 41,
+    "query_text": "I can't sign into my google account it's blocked",
+    "true_intent": null
+  },
+  {
+    "id": 42,
+    "query_text": "it's stuck on the apple logo and won't start",
+    "true_intent": null
+  },
+  {
+    "id": 43,
+    "query_text": "the phone makes a strange buzzing noise",
+    "true_intent": null
+  },
+  {
+    "id": 44,
+    "query_text": "there's no signal it just says SOS only",
+    "true_intent": null
+  },
+  {
+    "id": 45,
+    "query_text": "no bars no service anywhere I go",
+    "true_intent": null
+  },
+  {
+    "id": 46,
+    "query_text": "someone called saying they're from support and need my password",
+    "true_intent": null
+  },
+  {
+    "id": 47,
+    "query_text": "my phone wants me to do a factory reset but my photos aren't backed up",
+    "true_intent": null
+  },
+  {
+    "id": 48,
+    "query_text": "the volume buttons don't do anything",
+    "true_intent": null
+  },
+  {
+    "id": 49,
+    "query_text": "my screen flickers on and off by itself",
+    "true_intent": null
+  },
+  {
+    "id": 50,
+    "query_text": "autocorrect changes my words to nonsense",
+    "true_intent": null
+  }
+]
