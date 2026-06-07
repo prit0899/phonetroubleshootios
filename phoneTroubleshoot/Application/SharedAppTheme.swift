@@ -11,18 +11,22 @@ import SwiftUI
 struct AppTheme {
     
     // MARK: - Typography
-    
-    /// Minimum 22pt for body text
-    static let bodyFont = Font.system(size: 22, weight: .regular, design: .default)
-    
-    /// Minimum 28pt for headings  
-    static let headingFont = Font.system(size: 28, weight: .semibold, design: .default)
-    
-    /// Large text for primary actions
-    static let buttonFont = Font.system(size: 24, weight: .medium, design: .default)
-    
-    /// Secondary information
-    static let captionFont = Font.system(size: 18, weight: .regular, design: .default)
+    //
+    // Built on Dynamic Type text styles so the app honors the user's system text-size
+    // setting (critical for 45+ users) instead of locking in fixed point sizes. Each
+    // maps to a generous baseline that still scales with the Accessibility sizes.
+
+    /// Readable body text (~20pt at default, scales with Dynamic Type).
+    static let bodyFont = Font.title3
+
+    /// Section / screen headings (~28pt at default, scales).
+    static let headingFont = Font.title.weight(.semibold)
+
+    /// Large text for primary action buttons (~20pt, scales).
+    static let buttonFont = Font.title3.weight(.medium)
+
+    /// Secondary information (~16pt, scales).
+    static let captionFont = Font.callout
     
     // MARK: - Colors
     

@@ -1,0 +1,296 @@
+//
+//  SafetyView.swift
+//  phoneTroubleshoot
+//
+//  Action-based "Safety" tab: a real Wi-Fi speed test, the current connection / VPN status,
+//  and a real device security checkup (passcode, biometrics, integrity, OS).
+//
+//  iOS reality: there is no API to scan other apps for "viruses", and a real VPN needs a
+//  paid VPN service + special entitlement. So instead of a fake antivirus, this runs a
+//  genuine checkup of the device's own security settings — what reputable iOS apps do.
+//
+
+import SwiftUI
+import Network
+import LocalAuthentication
+
+// MARK: - Network helpers
+
+private nonisolated final class OnceFlag {
+    private let lock = NSLock()
+    private var fired = false
+    func tryFire() -> Bool { lock.lock(); defer { lock.unlock() }; if fired { return false }; fired = true; return true }
+}
+
+nonisolated enum NetworkStatus {
+    static func current() async -> (type: String, isVPN: Bool) {
+        await withCheckedContinuation { cont in
+            let monitor = NWPathMonitor()
+            let once = OnceFlag()
+            monitor.pathUpdateHandler = { path in
+                guard once.tryFire() else { return }
+                let type: String
+                if path.usesInterfaceType(.wifi) { type = "Wi-Fi" }
+                else if path.usesInterfaceType(.cellular) { type = "Cellular" }
+                else if path.usesInterfaceType(.wiredEthernet) { type = "Ethernet" }
+                else { type = path.status == .satisfied ? "Connected" : "Offline" }
+                monitor.cancel()
+                cont.resume(returning: (type, isVPNActive()))
+            }
+            monitor.start(queue: DispatchQueue(label: "net.path.monitor"))
+        }
+    }
+
+    /// Heuristic VPN detection via the system's scoped proxy interfaces.
+    static func isVPNActive() -> Bool {
+        guard let settings = CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [String: Any],
+              let scoped = settings["__SCOPED__"] as? [String: Any] else { return false }
+        let vpnPrefixes = ["tap", "tun", "ppp", "ipsec", "utun"]
+        return scoped.keys.contains { key in
+            vpnPrefixes.contains { key.lowercased().hasPrefix($0) }
+        }
+    }
+}
+
+enum SpeedTest {
+    /// Downloads a fixed payload from Cloudflare's public speed endpoint and returns Mbps.
+    static func run(bytes: Int = 10_000_000) async -> Double? {
+        guard let url = URL(string: "https://speed.cloudflare.com/__down?bytes=\(bytes)") else { return nil }
+        var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        let start = Date()
+        do {
+            let (data, _) = try await URLSession.shared.data(for: request)
+            let seconds = Date().timeIntervalSince(start)
+            guard seconds > 0 else { return nil }
+            return (Double(data.count) * 8 / seconds) / 1_000_000
+        } catch {
+            return nil
+        }
+    }
+}
+
+// MARK: - Security checkup
+
+struct SecurityResult: Identifiable {
+    let id = UUID()
+    let title: String
+    let passed: Bool
+    let detail: String
+    let canOpenSettings: Bool
+}
+
+enum SecurityCheckup {
+    static func run() -> [SecurityResult] {
+        var results: [SecurityResult] = []
+
+        // Passcode
+        let ctx = LAContext()
+        let hasPasscode = ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+        results.append(SecurityResult(
+            title: "Lock screen passcode",
+            passed: hasPasscode,
+            detail: hasPasscode ? "A passcode is set." : "No passcode set — turn one on to protect your phone.",
+            canOpenSettings: !hasPasscode))
+
+        // Biometrics
+        let bioCtx = LAContext()
+        let hasBio = bioCtx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        let bioName = bioCtx.biometryType == .faceID ? "Face ID"
+            : bioCtx.biometryType == .touchID ? "Touch ID" : "Biometrics"
+        results.append(SecurityResult(
+            title: "\(bioName)",
+            passed: hasBio,
+            detail: hasBio ? "\(bioName) is set up." : "Not set up — adds a fast, secure unlock.",
+            canOpenSettings: !hasBio))
+
+        // Device integrity (jailbreak heuristic)
+        let tampered = isDeviceTampered()
+        results.append(SecurityResult(
+            title: "Device integrity",
+            passed: !tampered,
+            detail: tampered ? "Signs of tampering (jailbreak) detected." : "No tampering detected.",
+            canOpenSettings: false))
+
+        // OS version (informational; encourages updates)
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        results.append(SecurityResult(
+            title: "Software updates",
+            passed: true,
+            detail: "Running iOS \(v.majorVersion).\(v.minorVersion). Keep automatic updates on for the latest fixes.",
+            canOpenSettings: false))
+
+        return results
+    }
+
+    private static func isDeviceTampered() -> Bool {
+        #if targetEnvironment(simulator)
+        return false
+        #else
+        let suspectPaths = ["/Applications/Cydia.app", "/usr/sbin/sshd", "/bin/bash", "/etc/apt", "/private/var/lib/apt/"]
+        if suspectPaths.contains(where: { FileManager.default.fileExists(atPath: $0) }) { return true }
+        // Can we write outside our sandbox? On a stock device this always fails.
+        let probe = "/private/.integrity_probe"
+        do {
+            try "x".write(toFile: probe, atomically: true, encoding: .utf8)
+            try? FileManager.default.removeItem(atPath: probe)
+            return true
+        } catch {
+            return false
+        }
+        #endif
+    }
+}
+
+// MARK: - Safety screen
+
+struct SafetyView: View {
+    @State private var connectionType: String?
+    @State private var isVPN = false
+    @State private var speedMbps: Double?
+    @State private var testingSpeed = false
+
+    @State private var checkResults: [SecurityResult] = []
+    @State private var hasRunCheckup = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: AppTheme.largePadding) {
+                    connectionCard
+                    securityCard
+                }
+                .padding(AppTheme.standardPadding)
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("Safety")
+            .task {
+                let net = await NetworkStatus.current()
+                connectionType = net.type
+                isVPN = net.isVPN
+            }
+        }
+    }
+
+    // MARK: Connection + speed
+
+    private var connectionCard: some View {
+        VStack(alignment: .leading, spacing: AppTheme.standardPadding) {
+            Text("Internet")
+                .font(AppTheme.headingFont)
+
+            HStack {
+                Label(connectionType ?? "Checking…", systemImage: "wifi")
+                Spacer()
+                Label(isVPN ? "VPN on" : "No VPN", systemImage: isVPN ? "lock.shield.fill" : "lock.shield")
+                    .foregroundStyle(isVPN ? .green : .secondary)
+            }
+            .font(AppTheme.captionFont)
+
+            if let speedMbps {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(String(format: "%.0f", speedMbps))
+                        .font(.system(size: 44, weight: .bold))
+                    Text("Mbps")
+                        .font(AppTheme.bodyFont).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(speedLabel(speedMbps))
+                        .font(AppTheme.captionFont)
+                        .foregroundStyle(speedMbps >= 25 ? .green : speedMbps >= 5 ? .orange : .red)
+                }
+            }
+
+            Button {
+                runSpeedTest()
+            } label: {
+                HStack {
+                    if testingSpeed { ProgressView().tint(.white) }
+                    Text(testingSpeed ? "Testing…" : (speedMbps == nil ? "Test my speed" : "Test again"))
+                }
+            }
+            .primaryButtonStyle(isEnabled: !testingSpeed)
+            .disabled(testingSpeed)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardStyle()
+    }
+
+    private func runSpeedTest() {
+        testingSpeed = true
+        speedMbps = nil
+        Task {
+            let result = await SpeedTest.run()
+            let net = await NetworkStatus.current()
+            connectionType = net.type
+            isVPN = net.isVPN
+            speedMbps = result
+            testingSpeed = false
+        }
+    }
+
+    private func speedLabel(_ mbps: Double) -> String {
+        switch mbps {
+        case 25...: return "Great"
+        case 5..<25: return "Okay"
+        default: return "Slow"
+        }
+    }
+
+    // MARK: Security checkup
+
+    private var securityCard: some View {
+        VStack(alignment: .leading, spacing: AppTheme.standardPadding) {
+            HStack {
+                Text("Security checkup").font(AppTheme.headingFont)
+                Spacer()
+                if hasRunCheckup {
+                    let passed = checkResults.filter(\.passed).count
+                    Text("\(passed)/\(checkResults.count)")
+                        .font(AppTheme.bodyFont.weight(.bold))
+                        .foregroundStyle(passed == checkResults.count ? .green : .orange)
+                }
+            }
+
+            if hasRunCheckup {
+                ForEach(checkResults) { result in
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: result.passed ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .font(.title2)
+                            .foregroundStyle(result.passed ? .green : .orange)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(result.title).font(AppTheme.bodyFont)
+                            Text(result.detail).font(AppTheme.captionFont).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if !result.passed && result.canOpenSettings {
+                                Button("Open Settings") {
+                                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                                        UIApplication.shared.open(url)
+                                    }
+                                }
+                                .font(AppTheme.captionFont)
+                                .padding(.top, 2)
+                            }
+                        }
+                        Spacer()
+                    }
+                    .padding(.vertical, 4)
+                    if result.id != checkResults.last?.id { Divider() }
+                }
+            } else {
+                Text("Check that your phone's protections are switched on.")
+                    .font(AppTheme.captionFont).foregroundStyle(.secondary)
+            }
+
+            Button {
+                checkResults = SecurityCheckup.run()
+                hasRunCheckup = true
+            } label: {
+                Text(hasRunCheckup ? "Run checkup again" : "Run checkup")
+                    .frame(maxWidth: .infinity)
+            }
+            .primaryButtonStyle()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardStyle()
+    }
+}

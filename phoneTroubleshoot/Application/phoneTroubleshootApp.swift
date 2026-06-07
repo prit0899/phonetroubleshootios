@@ -11,8 +11,9 @@ import SwiftUI
 struct phoneTroubleshootApp: App {
     var body: some Scene {
         WindowGroup {
-            TroubleshootFlowView()
-                .preferredColorScheme(.light) // Better visibility for 50+ users
+            // Supports both Light and Dark Mode so low-vision users can pick the
+            // higher-contrast option that works for them.
+            RootTabView()
         }
     }
 }

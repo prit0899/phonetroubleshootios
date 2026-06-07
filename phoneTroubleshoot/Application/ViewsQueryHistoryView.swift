@@ -10,7 +10,6 @@ import Combine
 
 struct QueryHistoryView: View {
     private var database = QueryHistoryDatabase.shared
-    @Environment(\.dismiss) private var dismiss
     @State private var queries: [QueryHistory] = []
     @State private var stats: QueryStats?
     @State private var isLoading = true
@@ -36,9 +35,6 @@ struct QueryHistoryView: View {
             .navigationTitle("Query History")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Done") { dismiss() }
-                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     NavigationLink {
                         QueryAnalyticsView()

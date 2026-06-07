@@ -11,7 +11,6 @@ import Combine
 /// Main view that manages the troubleshooting flow state machine
 struct TroubleshootFlowView: View {
     @StateObject private var viewModel = TroubleshootFlowViewModel()
-    @State private var showingHistory = false
     @State private var showingEval = false
 
     var body: some View {
@@ -67,17 +66,9 @@ struct TroubleshootFlowView: View {
             .navigationBarHidden(viewModel.state != .idle)
             .navigationTitle("Mobile Troubleshooter")
             .navigationBarTitleDisplayMode(.large)
+            #if DEBUG
             .toolbar {
                 if case .idle = viewModel.state {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            showingHistory = true
-                        } label: {
-                            Image(systemName: "clock.arrow.circlepath")
-                        }
-                        .accessibilityLabel("History")
-                    }
-                    #if DEBUG
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
                             showingEval = true
@@ -86,13 +77,8 @@ struct TroubleshootFlowView: View {
                         }
                         .accessibilityLabel("API Evaluation")
                     }
-                    #endif
                 }
             }
-            .sheet(isPresented: $showingHistory) {
-                QueryHistoryView()
-            }
-            #if DEBUG
             .sheet(isPresented: $showingEval) {
                 EvaluationView()
             }

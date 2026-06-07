@@ -148,13 +148,17 @@ struct EnhancedInputView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background(
+            // System background so the field stays legible in both Light and Dark Mode.
+            // (overlay for the border keeps this compatible with iOS 16.)
             RoundedRectangle(cornerRadius: 16)
-                .foregroundStyle(.white)
-//                .fill(Color(.systemBackground))
-//                .stroke(
-//                    isTextFieldFocused ? Color.blue.opacity(0.5) : Color(.systemGray5),
-//                    lineWidth: isTextFieldFocused ? 2 : 1
-//                )
+                .fill(Color(.secondarySystemGroupedBackground))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .stroke(
+                            isTextFieldFocused ? Color.blue.opacity(0.5) : Color(.systemGray4),
+                            lineWidth: isTextFieldFocused ? 2 : 1
+                        )
+                )
         )
         .shadow(
             color: .black.opacity(isTextFieldFocused ? 0.1 : 0.05),
