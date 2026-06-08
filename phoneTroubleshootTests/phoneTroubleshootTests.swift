@@ -163,3 +163,338 @@ struct QueryStatsTests {
         #expect(stats.formattedAverageConfidence == "N/A")
     }
 }
+
+// MARK: - Storage breakdown math (Clean Up tab)
+
+@MainActor
+@Suite("StorageBreakdown math")
+struct StorageBreakdownTests {
+
+    @Test("used and other are derived from the measured parts")
+    func derivesUsedAndOther() {
+        let b = StorageBreakdown(total: 100, free: 40, thisApp: 10,
+                                 photos: 20, videos: 5, photosKnown: true)
+        #expect(b.used == 60)
+        #expect(b.other == 25)   // 60 used − 10 app − 20 photos − 5 videos
+    }
+
+    @Test("other never goes negative when measured parts exceed used")
+    func otherClampsToZero() {
+        let b = StorageBreakdown(total: 100, free: 90, thisApp: 8,
+                                 photos: 20, videos: 0, photosKnown: true)
+        #expect(b.used == 10)
+        #expect(b.other == 0)    // 10 used − 28 measured would be negative → clamped
+    }
+}
+
+// MARK: - Diagnose route classification (Evaluation harness)
+
+@MainActor
+@Suite("DiagnoseRoute")
+struct DiagnoseRouteTests {
+
+    @Test("confidence of exactly 1.0 is a keyword hit")
+    func exactlyOneIsKeyword() {
+        #expect(DiagnoseRoute.classify(confidence: 1.0) == "keyword")
+    }
+
+    @Test("any other confidence (or nil) is the classifier")
+    func otherwiseClassifier() {
+        #expect(DiagnoseRoute.classify(confidence: 0.999) == "classifier")
+        #expect(DiagnoseRoute.classify(confidence: 0.0) == "classifier")
+        #expect(DiagnoseRoute.classify(confidence: nil) == "classifier")
+    }
+}
+
+// MARK: - Duplicate photo grouping (Clean Up tab)
+
+@MainActor
+@Suite("PhotoDuplicateFinder")
+struct PhotoDuplicateFinderTests {
+    typealias Item = PhotoDuplicateFinder.Item
+
+    @Test("identical dimensions and byte size are grouped as duplicates")
+    func groupsExactMatches() {
+        let groups = PhotoDuplicateFinder.groups(from: [
+            Item(id: "a", width: 4032, height: 3024, size: 2_000_000),
+            Item(id: "b", width: 4032, height: 3024, size: 2_000_000),
+            Item(id: "c", width: 1080, height: 1080, size: 500_000),
+        ])
+        #expect(groups.count == 1)
+        #expect(Set(groups[0]) == ["a", "b"])
+    }
+
+    @Test("same dimensions but different byte size are not duplicates")
+    func differentSizeNotGrouped() {
+        let groups = PhotoDuplicateFinder.groups(from: [
+            Item(id: "a", width: 1000, height: 1000, size: 100),
+            Item(id: "b", width: 1000, height: 1000, size: 200),
+        ])
+        #expect(groups.isEmpty)
+    }
+
+    @Test("handles multiple groups and ignores singletons")
+    func multipleGroups() {
+        let groups = PhotoDuplicateFinder.groups(from: [
+            Item(id: "a", width: 10, height: 10, size: 1),
+            Item(id: "b", width: 10, height: 10, size: 1),
+            Item(id: "c", width: 10, height: 10, size: 1),
+            Item(id: "d", width: 20, height: 20, size: 2),
+            Item(id: "e", width: 20, height: 20, size: 2),
+            Item(id: "f", width: 30, height: 30, size: 3),   // singleton — excluded
+        ])
+        #expect(groups.count == 2)
+        #expect(groups.contains { Set($0) == ["a", "b", "c"] })
+        #expect(groups.contains { Set($0) == ["d", "e"] })
+    }
+
+    @Test("empty input yields no groups")
+    func emptyInput() {
+        #expect(PhotoDuplicateFinder.groups(from: []).isEmpty)
+    }
+}
+
+// MARK: - Test fixtures
+
+private func guideCause(_ name: String, steps: [String], os: [String]? = ["ios"]) -> Cause {
+    Cause(cause: name, actionType: "guide", buildPhase: 1,
+          check: "Does \(name) apply?", steps: ["ios": steps],
+          verify: "Fixed?", message: nil, os: os)
+}
+
+private func escalateCause(_ name: String, os: [String]? = ["ios"]) -> Cause {
+    Cause(cause: name, actionType: "escalate", buildPhase: 1,
+          check: "Does \(name) apply?", steps: nil, verify: nil,
+          message: "Escalate \(name)", os: os)
+}
+
+private func makeResponse(_ causes: [Cause],
+                          needsClarification: Bool = false,
+                          fallback: Fallback = Fallback(actionType: "escalate",
+                                                        message: "Contact support",
+                                                        linkLookup: "carrier_support_by_region")) -> DiagnoseResponse {
+    DiagnoseResponse(
+        predictedIntent: "no_internet",
+        confidence: 0.9,
+        needsClarification: needsClarification,
+        symptom: Symptom(id: "no_internet", classifierIntent: "NO_INTERNET",
+                         causes: causes, fallback: fallback),
+        alternatives: [])
+}
+
+// MARK: - Flow state machine (the heart of the app)
+
+@MainActor
+@Suite("TroubleshootFlowViewModel")
+struct FlowViewModelTests {
+
+    @Test("startFlow shows the first iOS cause as a check question")
+    func startsAtFirstCause() {
+        let vm = TroubleshootFlowViewModel()
+        vm.startFlow(with: makeResponse([guideCause("airplane", steps: ["A", "B"])]))
+        guard case .checkQuestion(let cause, let index) = vm.state else {
+            #expect(Bool(false), "expected checkQuestion"); return
+        }
+        #expect(index == 0)
+        #expect(cause.cause == "airplane")
+        #expect(vm.totalCauses == 1)
+    }
+
+    @Test("Android-only causes are filtered out of the flow")
+    func filtersAndroidOnlyCauses() {
+        let vm = TroubleshootFlowViewModel()
+        vm.startFlow(with: makeResponse([
+            escalateCause("android_thing", os: ["android"]),
+            guideCause("ios_fix", steps: ["X"], os: ["ios"]),
+        ]))
+        #expect(vm.totalCauses == 1)
+        guard case .checkQuestion(let cause, _) = vm.state else {
+            #expect(Bool(false), "expected checkQuestion"); return
+        }
+        #expect(cause.cause == "ios_fix")
+    }
+
+    @Test("Confirming a guided cause moves to the first step")
+    func confirmGuideGoesToSteps() {
+        let vm = TroubleshootFlowViewModel()
+        vm.startFlow(with: makeResponse([guideCause("airplane", steps: ["A", "B"])]))
+        vm.handleCheckAnswer(true)
+        guard case .steps(_, let stepIndex) = vm.state else {
+            #expect(Bool(false), "expected steps"); return
+        }
+        #expect(stepIndex == 0)
+    }
+
+    @Test("Stepping past the last step moves to verify")
+    func stepsThenVerify() {
+        let vm = TroubleshootFlowViewModel()
+        vm.startFlow(with: makeResponse([guideCause("airplane", steps: ["A", "B"])]))
+        vm.handleCheckAnswer(true)        // -> steps 0
+        vm.nextStep()                     // -> steps 1
+        guard case .steps(_, let i) = vm.state else { #expect(Bool(false)); return }
+        #expect(i == 1)
+        vm.nextStep()                     // past last -> verify
+        guard case .verify = vm.state else { #expect(Bool(false), "expected verify"); return }
+    }
+
+    @Test("Confirming the fix ends at done")
+    func verifyFixedGoesToDone() {
+        let vm = TroubleshootFlowViewModel()
+        vm.startFlow(with: makeResponse([guideCause("airplane", steps: ["A"])]))
+        vm.handleCheckAnswer(true)
+        vm.completeSteps()
+        vm.handleVerifyFixed()
+        #expect(vm.state == .done)
+    }
+
+    @Test("Confirming an escalate cause goes straight to fallback")
+    func confirmEscalateGoesToFallback() {
+        let vm = TroubleshootFlowViewModel()
+        vm.startFlow(with: makeResponse([escalateCause("hardware")]))
+        vm.handleCheckAnswer(true)
+        guard case .fallback(let fb) = vm.state else {
+            #expect(Bool(false), "expected fallback"); return
+        }
+        #expect(fb.message == "Escalate hardware")
+    }
+
+    @Test("Rejecting causes walks to the next, then to fallback when exhausted")
+    func rejectAdvancesThenFallback() {
+        let vm = TroubleshootFlowViewModel()
+        vm.startFlow(with: makeResponse([
+            guideCause("first", steps: ["A"]),
+            guideCause("second", steps: ["B"]),
+        ]))
+        vm.handleCheckAnswer(false)       // -> second cause
+        guard case .checkQuestion(let cause, let idx) = vm.state else {
+            #expect(Bool(false)); return
+        }
+        #expect(idx == 1)
+        #expect(cause.cause == "second")
+        vm.handleCheckAnswer(false)       // exhausted -> fallback
+        guard case .fallback = vm.state else { #expect(Bool(false), "expected fallback"); return }
+    }
+
+    @Test("If a fix didn't work, the next cause is offered")
+    func notFixedTriesNextCause() {
+        let vm = TroubleshootFlowViewModel()
+        vm.startFlow(with: makeResponse([
+            guideCause("first", steps: ["A"]),
+            guideCause("second", steps: ["B"]),
+        ]))
+        vm.handleCheckAnswer(true)        // steps for "first"
+        vm.completeSteps()                // verify
+        vm.handleVerifyNotFixed()         // -> next cause
+        guard case .checkQuestion(let cause, _) = vm.state else {
+            #expect(Bool(false)); return
+        }
+        #expect(cause.cause == "second")
+    }
+
+    @Test("needs_clarification routes straight to the fallback")
+    func clarificationGoesToFallback() {
+        let vm = TroubleshootFlowViewModel()
+        vm.startFlow(with: makeResponse([guideCause("x", steps: ["A"])], needsClarification: true))
+        guard case .fallback = vm.state else { #expect(Bool(false), "expected fallback"); return }
+    }
+
+    @Test("startOver resets to idle")
+    func startOverResets() {
+        let vm = TroubleshootFlowViewModel()
+        vm.startFlow(with: makeResponse([guideCause("x", steps: ["A"])]))
+        vm.problemText = "something"
+        vm.startOver()
+        #expect(vm.state == .idle)
+        #expect(vm.problemText == "")
+        #expect(vm.totalCauses == 0)
+    }
+}
+
+// MARK: - FlowState equality
+
+@MainActor
+@Suite("FlowState equality")
+struct FlowStateTests {
+    @Test("simple cases compare by case") func simple() {
+        #expect(FlowState.idle == .idle)
+        #expect(FlowState.done == .done)
+        #expect(FlowState.idle != .done)
+    }
+    @Test("error compares by message") func error() {
+        #expect(FlowState.error("a") == .error("a"))
+        #expect(FlowState.error("a") != .error("b"))
+    }
+}
+
+// MARK: - Security checkup result building
+
+@MainActor
+@Suite("SecurityCheckup.evaluate")
+struct SecurityCheckupTests {
+
+    @Test("a missing passcode fails and is fixable in Settings")
+    func passcodeFailure() {
+        let results = SecurityCheckup.evaluate(hasPasscode: false, hasBiometrics: true,
+                                               biometryName: "Face ID", tampered: false, osVersion: "17.0")
+        #expect(results.count == 4)
+        let passcode = results[0]
+        #expect(passcode.passed == false)
+        #expect(passcode.canOpenSettings == true)
+        #expect(results[1].passed == true)        // biometrics
+        #expect(results[2].passed == true)        // integrity (not tampered)
+        #expect(results[3].passed == true)        // software (informational)
+    }
+
+    @Test("a tampered device fails the integrity check")
+    func tamperedFailsIntegrity() {
+        let results = SecurityCheckup.evaluate(hasPasscode: true, hasBiometrics: true,
+                                               biometryName: "Touch ID", tampered: true, osVersion: "16.4")
+        #expect(results[2].title == "Device integrity")
+        #expect(results[2].passed == false)
+    }
+}
+
+// MARK: - Speed quality labels
+
+@MainActor
+@Suite("SpeedTest.quality")
+struct SpeedQualityTests {
+    @Test("thresholds map to Great / Okay / Slow") func thresholds() {
+        #expect(SpeedTest.quality(100) == "Great")
+        #expect(SpeedTest.quality(25) == "Great")
+        #expect(SpeedTest.quality(24.9) == "Okay")
+        #expect(SpeedTest.quality(5) == "Okay")
+        #expect(SpeedTest.quality(4.9) == "Slow")
+        #expect(SpeedTest.quality(0) == "Slow")
+    }
+}
+
+// MARK: - Directory sizing (real filesystem)
+
+@MainActor
+@Suite("StorageInfo.directorySize")
+struct DirectorySizeTests {
+    @Test("sums the bytes of files in a directory")
+    func sumsFileBytes() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("sizetest-\(UUID().uuidString)")
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+
+        let payload = Data(repeating: 0, count: 5000)
+        try payload.write(to: dir.appendingPathComponent("a.bin"))
+        try payload.write(to: dir.appendingPathComponent("b.bin"))
+
+        // Allocated size rounds up to block boundaries, so assert a sane lower bound.
+        #expect(StorageInfo.directorySize(dir) >= 10_000)
+    }
+
+    @Test("an empty directory is zero-ish")
+    func emptyDirectory() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("emptytest-\(UUID().uuidString)")
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        #expect(StorageInfo.directorySize(dir) == 0)
+    }
+}

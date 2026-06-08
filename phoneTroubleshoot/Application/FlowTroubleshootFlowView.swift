@@ -267,7 +267,6 @@ final class TroubleshootFlowViewModel: ObservableObject {
         Task {
             do {
                 let response = try await DiagnoseService.shared.diagnose(text: trimmed)
-                self.diagnoseResponse = response
 
                 // Log the query (intent/confidence) so History & Analytics have data.
                 await database.saveQuery(
@@ -277,20 +276,29 @@ final class TroubleshootFlowViewModel: ObservableObject {
                     sessionId: currentSessionId
                 )
 
-                if response.needsClarification {
-                    // Low confidence — go straight to the escalation fallback.
-                    if let fallback = response.symptom?.fallback {
-                        self.state = .fallback(fallback)
-                    } else {
-                        self.state = .error("Could not understand your problem. Please try describing it differently.")
-                    }
-                } else {
-                    self.currentCauseIndex = 0
-                    self.showNextCause()
-                }
+                self.startFlow(with: response)
             } catch {
                 self.state = .error(error.localizedDescription)
             }
+        }
+    }
+
+    /// Drives the state machine from a diagnosis result. Separated from `processProblem`
+    /// so the flow logic is testable without hitting the network.
+    func startFlow(with response: DiagnoseResponse) {
+        diagnoseResponse = response
+        currentCauseIndex = 0
+        currentStepIndex = 0
+
+        if response.needsClarification {
+            // Low confidence — go straight to the escalation fallback.
+            if let fallback = response.symptom?.fallback {
+                state = .fallback(fallback)
+            } else {
+                state = .error("Could not understand your problem. Please try describing it differently.")
+            }
+        } else {
+            showNextCause()
         }
     }
     

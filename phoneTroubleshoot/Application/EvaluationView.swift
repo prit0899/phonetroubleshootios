@@ -11,6 +11,15 @@ import SwiftUI
 
 // MARK: - Models
 
+/// How the backend produced an answer, derived from confidence.
+enum DiagnoseRoute {
+    /// The backend returns confidence of exactly 1.0 for an exact keyword hit;
+    /// anything else means the ML classifier ran.
+    static func classify(confidence: Double?) -> String {
+        confidence == 1.0 ? "keyword" : "classifier"
+    }
+}
+
 /// One row of the evaluation dataset (bundled `eval_queries.json`).
 struct EvalQuery: Decodable, Identifiable {
     let id: Int
@@ -205,7 +214,7 @@ struct EvaluationView: View {
                 result.predictedIntent = resp.predictedIntent
                 result.confidence = resp.confidence
                 result.needsClarification = resp.needsClarification
-                result.route = (resp.confidence == 1.0) ? "keyword" : "classifier"
+                result.route = DiagnoseRoute.classify(confidence: resp.confidence)
                 // Default the auto-gradeable field only if it hasn't been graded yet.
                 if result.detectOk == nil { result.detectOk = !resp.needsClarification }
 
@@ -367,8 +376,7 @@ struct EvaluationDetailView: View {
             predictedIntent = resp.predictedIntent
             confidence = resp.confidence
             needsClarification = resp.needsClarification
-            // Backend uses confidence == 1.0 for an exact keyword hit, otherwise the classifier.
-            route = (resp.confidence == 1.0) ? "keyword" : "classifier"
+            route = DiagnoseRoute.classify(confidence: resp.confidence)
             // Pre-fill a sensible default the grader can override.
             if detectOk == nil { detectOk = !resp.needsClarification }
         } catch {

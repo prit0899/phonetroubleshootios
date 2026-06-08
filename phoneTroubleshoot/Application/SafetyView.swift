@@ -68,6 +68,15 @@ enum SpeedTest {
             return nil
         }
     }
+
+    /// Plain-language quality label for a measured Mbps value.
+    static func quality(_ mbps: Double) -> String {
+        switch mbps {
+        case 25...: return "Great"
+        case 5..<25: return "Okay"
+        default: return "Slow"
+        }
+    }
 }
 
 // MARK: - Security checkup
@@ -81,46 +90,54 @@ struct SecurityResult: Identifiable {
 }
 
 enum SecurityCheckup {
+    /// Gathers the real device signals, then builds the result list via the pure `evaluate`.
     static func run() -> [SecurityResult] {
-        var results: [SecurityResult] = []
-
-        // Passcode
         let ctx = LAContext()
         let hasPasscode = ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
-        results.append(SecurityResult(
-            title: "Lock screen passcode",
-            passed: hasPasscode,
-            detail: hasPasscode ? "A passcode is set." : "No passcode set — turn one on to protect your phone.",
-            canOpenSettings: !hasPasscode))
 
-        // Biometrics
         let bioCtx = LAContext()
         let hasBio = bioCtx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
         let bioName = bioCtx.biometryType == .faceID ? "Face ID"
             : bioCtx.biometryType == .touchID ? "Touch ID" : "Biometrics"
-        results.append(SecurityResult(
-            title: "\(bioName)",
-            passed: hasBio,
-            detail: hasBio ? "\(bioName) is set up." : "Not set up — adds a fast, secure unlock.",
-            canOpenSettings: !hasBio))
 
-        // Device integrity (jailbreak heuristic)
-        let tampered = isDeviceTampered()
-        results.append(SecurityResult(
-            title: "Device integrity",
-            passed: !tampered,
-            detail: tampered ? "Signs of tampering (jailbreak) detected." : "No tampering detected.",
-            canOpenSettings: false))
-
-        // OS version (informational; encourages updates)
         let v = ProcessInfo.processInfo.operatingSystemVersion
-        results.append(SecurityResult(
-            title: "Software updates",
-            passed: true,
-            detail: "Running iOS \(v.majorVersion).\(v.minorVersion). Keep automatic updates on for the latest fixes.",
-            canOpenSettings: false))
+        let osVersion = "\(v.majorVersion).\(v.minorVersion)"
 
-        return results
+        return evaluate(hasPasscode: hasPasscode,
+                        hasBiometrics: hasBio,
+                        biometryName: bioName,
+                        tampered: isDeviceTampered(),
+                        osVersion: osVersion)
+    }
+
+    /// Pure result-building from gathered signals (testable without device APIs).
+    static func evaluate(hasPasscode: Bool,
+                         hasBiometrics: Bool,
+                         biometryName: String,
+                         tampered: Bool,
+                         osVersion: String) -> [SecurityResult] {
+        [
+            SecurityResult(
+                title: "Lock screen passcode",
+                passed: hasPasscode,
+                detail: hasPasscode ? "A passcode is set." : "No passcode set — turn one on to protect your phone.",
+                canOpenSettings: !hasPasscode),
+            SecurityResult(
+                title: biometryName,
+                passed: hasBiometrics,
+                detail: hasBiometrics ? "\(biometryName) is set up." : "Not set up — adds a fast, secure unlock.",
+                canOpenSettings: !hasBiometrics),
+            SecurityResult(
+                title: "Device integrity",
+                passed: !tampered,
+                detail: tampered ? "Signs of tampering (jailbreak) detected." : "No tampering detected.",
+                canOpenSettings: false),
+            SecurityResult(
+                title: "Software updates",
+                passed: true,
+                detail: "Running iOS \(osVersion). Keep automatic updates on for the latest fixes.",
+                canOpenSettings: false),
+        ]
     }
 
     private static func isDeviceTampered() -> Bool {
@@ -194,7 +211,7 @@ struct SafetyView: View {
                     Text("Mbps")
                         .font(AppTheme.bodyFont).foregroundStyle(.secondary)
                     Spacer()
-                    Text(speedLabel(speedMbps))
+                    Text(SpeedTest.quality(speedMbps))
                         .font(AppTheme.captionFont)
                         .foregroundStyle(speedMbps >= 25 ? .green : speedMbps >= 5 ? .orange : .red)
                 }
@@ -225,14 +242,6 @@ struct SafetyView: View {
             isVPN = net.isVPN
             speedMbps = result
             testingSpeed = false
-        }
-    }
-
-    private func speedLabel(_ mbps: Double) -> String {
-        switch mbps {
-        case 25...: return "Great"
-        case 5..<25: return "Okay"
-        default: return "Slow"
         }
     }
 
