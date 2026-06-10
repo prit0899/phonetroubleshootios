@@ -82,6 +82,11 @@ struct TroubleshootFlowView: View {
             .sheet(isPresented: $showingEval) {
                 EvaluationView()
             }
+            .onAppear {
+                if ProcessInfo.processInfo.arguments.contains("-uiSeedFlow") {
+                    viewModel.seedForUITesting()
+                }
+            }
             #endif
         }
     }
@@ -388,6 +393,25 @@ final class TroubleshootFlowViewModel: ObservableObject {
         currentCauseIndex = 0
         currentStepIndex = 0
     }
+
+    #if DEBUG
+    /// Seeds a deterministic diagnosis so UI tests can walk the flow without the network.
+    func seedForUITesting() {
+        guard state == .idle else { return }
+        let cause = Cause(
+            cause: "airplane_mode", actionType: "guide", buildPhase: 1,
+            check: "Is airplane mode on?",
+            steps: ["ios": ["Open Control Center", "Turn off airplane mode"]],
+            verify: "Does a page load now?", message: nil, os: ["ios"])
+        startFlow(with: DiagnoseResponse(
+            predictedIntent: "no_internet", confidence: 0.9, needsClarification: false,
+            symptom: Symptom(id: "no_internet", classifierIntent: "NO_INTERNET",
+                             causes: [cause],
+                             fallback: Fallback(actionType: "escalate",
+                                                message: "Contact your carrier.", linkLookup: nil)),
+            alternatives: []))
+    }
+    #endif
 }
 
 #Preview {
