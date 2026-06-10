@@ -586,3 +586,84 @@ struct ScamAnalyzerTests {
         #expect(ScamAnalyzer.suspiciousLinkReason(in: "read it on https://support.apple.com/guide") == nil)
     }
 }
+
+// MARK: - Protection drift detection (Safety tab)
+
+@MainActor
+@Suite("ProtectionDrift")
+struct ProtectionDriftTests {
+
+    private func snapshot(passcode: Bool = true, biometrics: Bool = true, tampered: Bool = false,
+                          everPhotos: Bool = false, everMic: Bool = false) -> ProtectionSnapshot {
+        ProtectionSnapshot(hasPasscode: passcode, hasBiometrics: biometrics, tampered: tampered,
+                           everPhotosGranted: everPhotos, everMicGranted: everMic, date: Date())
+    }
+
+    private func observation(passcode: Bool = true, biometrics: Bool = true, tampered: Bool = false,
+                             photos: Bool? = nil, mic: Bool? = nil) -> ProtectionDrift.Observation {
+        ProtectionDrift.Observation(hasPasscode: passcode, hasBiometrics: biometrics,
+                                    biometryName: "Face ID", tampered: tampered,
+                                    photosGranted: photos, micGranted: mic)
+    }
+
+    @Test("the first run establishes a baseline with no alerts")
+    func firstRunIsQuiet() {
+        let items = ProtectionDrift.detect(previous: nil,
+                                           current: observation(passcode: false, tampered: true))
+        #expect(items.isEmpty)
+    }
+
+    @Test("a passcode that was on and is now off raises an alert")
+    func passcodeDriftDetected() {
+        let items = ProtectionDrift.detect(previous: snapshot(passcode: true),
+                                           current: observation(passcode: false))
+        #expect(items.map(\.id) == ["passcode"])
+        #expect(items[0].canOpenSettings)
+    }
+
+    @Test("an unchanged state raises nothing")
+    func noChangeNoAlerts() {
+        let items = ProtectionDrift.detect(previous: snapshot(),
+                                           current: observation())
+        #expect(items.isEmpty)
+    }
+
+    @Test("new tampering since the last visit is flagged")
+    func tamperingDriftDetected() {
+        let items = ProtectionDrift.detect(previous: snapshot(tampered: false),
+                                           current: observation(tampered: true))
+        #expect(items.map(\.id) == ["integrity"])
+    }
+
+    @Test("a revoked permission only alerts if it was ever granted")
+    func permissionDriftRespectsHighWaterMark() {
+        // Granted before, off now -> alert.
+        let revoked = ProtectionDrift.detect(previous: snapshot(everPhotos: true),
+                                             current: observation(photos: false))
+        #expect(revoked.map(\.id) == ["photos"])
+
+        // Never granted, off now -> stay quiet (don't nag).
+        let neverGranted = ProtectionDrift.detect(previous: snapshot(everPhotos: false),
+                                                  current: observation(photos: false))
+        #expect(neverGranted.isEmpty)
+    }
+
+    @Test("multiple regressions are all reported")
+    func multipleDrifts() {
+        let items = ProtectionDrift.detect(
+            previous: snapshot(passcode: true, biometrics: true, everPhotos: true, everMic: true),
+            current: observation(passcode: false, biometrics: false, photos: false, mic: false))
+        #expect(Set(items.map(\.id)) == ["passcode", "biometrics", "photos", "microphone"])
+    }
+
+    @Test("the next snapshot keeps permission high-water marks even when access is off")
+    func highWaterMarkPersists() {
+        let next = ProtectionDrift.nextSnapshot(previous: snapshot(everPhotos: true),
+                                                current: observation(photos: false))
+        #expect(next.everPhotosGranted == true)
+
+        let granted = ProtectionDrift.nextSnapshot(previous: snapshot(everMic: false),
+                                                   current: observation(mic: true))
+        #expect(granted.everMicGranted == true)
+    }
+}

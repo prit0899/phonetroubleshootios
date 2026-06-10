@@ -126,8 +126,16 @@ enum SecurityCheckup {
         }
     }
 
-    /// Runs the real device checks once and returns both the result list and the score.
-    static func runWithScore() -> (results: [SecurityResult], score: Int) {
+    /// The raw device-security signals, gathered once.
+    struct Signals {
+        let hasPasscode: Bool
+        let hasBiometrics: Bool
+        let biometryName: String
+        let tampered: Bool
+        let osVersion: String
+    }
+
+    static func currentSignals() -> Signals {
         let ctx = LAContext()
         let hasPasscode = ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
 
@@ -137,12 +145,19 @@ enum SecurityCheckup {
             : bioCtx.biometryType == .touchID ? "Touch ID" : "Biometrics"
 
         let v = ProcessInfo.processInfo.operatingSystemVersion
-        let tampered = isDeviceTampered()
+        return Signals(hasPasscode: hasPasscode, hasBiometrics: hasBio, biometryName: bioName,
+                       tampered: isDeviceTampered(), osVersion: "\(v.majorVersion).\(v.minorVersion)")
+    }
 
-        let results = evaluate(hasPasscode: hasPasscode, hasBiometrics: hasBio,
-                               biometryName: bioName, tampered: tampered,
-                               osVersion: "\(v.majorVersion).\(v.minorVersion)")
-        return (results, score(hasPasscode: hasPasscode, hasBiometrics: hasBio, tampered: tampered))
+    /// Runs the real device checks once and returns both the result list and the score.
+    static func runWithScore() -> (results: [SecurityResult], score: Int, signals: Signals) {
+        let s = currentSignals()
+        let results = evaluate(hasPasscode: s.hasPasscode, hasBiometrics: s.hasBiometrics,
+                               biometryName: s.biometryName, tampered: s.tampered,
+                               osVersion: s.osVersion)
+        return (results,
+                score(hasPasscode: s.hasPasscode, hasBiometrics: s.hasBiometrics, tampered: s.tampered),
+                s)
     }
 
     /// Pure result-building from gathered signals (testable without device APIs).
@@ -205,11 +220,15 @@ struct SafetyView: View {
     @State private var checkResults: [SecurityResult] = []
     @State private var hasRunCheckup = false
     @State private var securityScore: Int = 0
+    @State private var driftItems: [ProtectionDrift.Item] = []
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: AppTheme.largePadding) {
+                    if !driftItems.isEmpty {
+                        ProtectionDriftBanner(items: driftItems)
+                    }
                     scoreCard
                     scamAnalyzerCard
                     connectionCard
@@ -233,6 +252,7 @@ struct SafetyView: View {
         checkResults = outcome.results
         securityScore = outcome.score
         hasRunCheckup = true
+        driftItems = ProtectionDriftMonitor.check(signals: outcome.signals)
     }
 
     // MARK: Security score
