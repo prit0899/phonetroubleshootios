@@ -233,6 +233,8 @@ open phoneTroubleshoot.xcodeproj
 - **Escalation** to official Apple/carrier support via an in-app Safari sheet.
 - **History** of past problems with resolved/unresolved status.
 - **Analytics** (Swift Charts): success rate over time, query frequency, and top issues.
+- **Clean Up tab**: live storage breakdown, app-cache clearing, Photos cleanup (large videos/photos, duplicates, screenshots), and folder-based large-file deletion.
+- **Safety tab**: a 0–100 **Security Score** ring from a real device checkup (passcode, biometrics, integrity), a Wi-Fi **speed test** with VPN status, and an on-device **"Is this a scam?" analyzer** giving plain-language verdicts on pasted messages and links.
 
 ---
 

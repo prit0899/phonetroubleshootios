@@ -498,3 +498,91 @@ struct DirectorySizeTests {
         #expect(StorageInfo.directorySize(dir) == 0)
     }
 }
+
+// MARK: - Security score (Safety tab)
+
+@MainActor
+@Suite("SecurityCheckup score")
+struct SecurityScoreTests {
+
+    @Test("a fully protected device scores 100")
+    func fullProtection() {
+        #expect(SecurityCheckup.score(hasPasscode: true, hasBiometrics: true, tampered: false) == 100)
+    }
+
+    @Test("weights: integrity 40, passcode 40, biometrics 20")
+    func weights() {
+        #expect(SecurityCheckup.score(hasPasscode: false, hasBiometrics: true, tampered: false) == 60)
+        #expect(SecurityCheckup.score(hasPasscode: true, hasBiometrics: false, tampered: false) == 80)
+        #expect(SecurityCheckup.score(hasPasscode: true, hasBiometrics: true, tampered: true) == 60)
+        #expect(SecurityCheckup.score(hasPasscode: false, hasBiometrics: false, tampered: true) == 0)
+    }
+
+    @Test("labels map to score bands")
+    func labels() {
+        #expect(SecurityCheckup.scoreLabel(100) == "Protected")
+        #expect(SecurityCheckup.scoreLabel(90) == "Protected")
+        #expect(SecurityCheckup.scoreLabel(60) == "Mostly protected")
+        #expect(SecurityCheckup.scoreLabel(40) == "Needs attention")
+    }
+}
+
+// MARK: - Scam analyzer rules
+
+@MainActor
+@Suite("ScamAnalyzer")
+struct ScamAnalyzerTests {
+
+    @Test("a fake virus pop-up with a call-now number is a likely scam")
+    func virusPopupIsScam() {
+        // Mirrors eval query #28.
+        let result = ScamAnalyzer.analyze("A popup says my phone has a virus, call this number now")
+        #expect(result.verdict == .likelyScam)
+        #expect(!result.reasons.isEmpty)
+    }
+
+    @Test("support impersonation asking for a password is a likely scam")
+    func supportPasswordIsScam() {
+        // Mirrors eval query #46.
+        let result = ScamAnalyzer.analyze("Someone called saying they're from support and need my password")
+        #expect(result.verdict == .likelyScam)
+    }
+
+    @Test("a prize that requires payment to claim is a likely scam")
+    func prizeWithFeeIsScam() {
+        // Mirrors eval query #29.
+        let result = ScamAnalyzer.analyze("Congratulations, you won a prize! Pay to claim it today")
+        #expect(result.verdict == .likelyScam)
+    }
+
+    @Test("a single weak signal is only suspicious, not condemned")
+    func singleSignalIsSuspicious() {
+        let result = ScamAnalyzer.analyze("Please verify your account when you get a chance")
+        #expect(result.verdict == .suspicious)
+    }
+
+    @Test("an ordinary message looks OK")
+    func benignMessageLooksOK() {
+        let result = ScamAnalyzer.analyze("Are we still on for lunch tomorrow at noon?")
+        #expect(result.verdict == .looksOK)
+        #expect(result.reasons.isEmpty)
+        #expect(!result.advice.isEmpty)
+    }
+
+    @Test("links to raw IP addresses are flagged")
+    func ipLinkFlagged() {
+        #expect(ScamAnalyzer.suspiciousLinkReason(in: "login at http://192.168.4.20/secure") != nil)
+        #expect(ScamAnalyzer.suspiciousLinkReason(in: "see https://12.34.56.78/pay") != nil)
+    }
+
+    @Test("link shorteners and look-alike brand names are flagged")
+    func shortenersAndLookalikesFlagged() {
+        #expect(ScamAnalyzer.suspiciousLinkReason(in: "check bit.ly/win-now") != nil)
+        #expect(ScamAnalyzer.suspiciousLinkReason(in: "sign in at app1e-support.com") != nil)
+    }
+
+    @Test("clean links are not flagged")
+    func cleanLinksNotFlagged() {
+        #expect(ScamAnalyzer.suspiciousLinkReason(in: "read it on https://support.apple.com/guide") == nil)
+    }
+}

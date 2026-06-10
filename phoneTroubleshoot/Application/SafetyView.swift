@@ -110,6 +110,41 @@ enum SecurityCheckup {
                         osVersion: osVersion)
     }
 
+    /// 0–100 security score from the gathered signals (pure, testable).
+    /// Weights: device integrity 40, passcode 40, biometrics 20. The OS-version check is
+    /// informational and doesn't affect the score.
+    static func score(hasPasscode: Bool, hasBiometrics: Bool, tampered: Bool) -> Int {
+        (hasPasscode ? 40 : 0) + (hasBiometrics ? 20 : 0) + (tampered ? 0 : 40)
+    }
+
+    /// Plain-language label for a score.
+    static func scoreLabel(_ score: Int) -> String {
+        switch score {
+        case 90...: return "Protected"
+        case 60..<90: return "Mostly protected"
+        default: return "Needs attention"
+        }
+    }
+
+    /// Runs the real device checks once and returns both the result list and the score.
+    static func runWithScore() -> (results: [SecurityResult], score: Int) {
+        let ctx = LAContext()
+        let hasPasscode = ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+
+        let bioCtx = LAContext()
+        let hasBio = bioCtx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        let bioName = bioCtx.biometryType == .faceID ? "Face ID"
+            : bioCtx.biometryType == .touchID ? "Touch ID" : "Biometrics"
+
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let tampered = isDeviceTampered()
+
+        let results = evaluate(hasPasscode: hasPasscode, hasBiometrics: hasBio,
+                               biometryName: bioName, tampered: tampered,
+                               osVersion: "\(v.majorVersion).\(v.minorVersion)")
+        return (results, score(hasPasscode: hasPasscode, hasBiometrics: hasBio, tampered: tampered))
+    }
+
     /// Pure result-building from gathered signals (testable without device APIs).
     static func evaluate(hasPasscode: Bool,
                          hasBiometrics: Bool,
@@ -169,11 +204,14 @@ struct SafetyView: View {
 
     @State private var checkResults: [SecurityResult] = []
     @State private var hasRunCheckup = false
+    @State private var securityScore: Int = 0
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: AppTheme.largePadding) {
+                    scoreCard
+                    scamAnalyzerCard
                     connectionCard
                     securityCard
                 }
@@ -182,11 +220,93 @@ struct SafetyView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Safety")
             .task {
+                runCheckup()
                 let net = await NetworkStatus.current()
                 connectionType = net.type
                 isVPN = net.isVPN
             }
         }
+    }
+
+    private func runCheckup() {
+        let outcome = SecurityCheckup.runWithScore()
+        checkResults = outcome.results
+        securityScore = outcome.score
+        hasRunCheckup = true
+    }
+
+    // MARK: Security score
+
+    private var scoreColor: Color {
+        switch securityScore {
+        case 90...: return .green
+        case 60..<90: return .orange
+        default: return .red
+        }
+    }
+
+    private var scoreCard: some View {
+        VStack(spacing: AppTheme.standardPadding) {
+            ZStack {
+                Circle()
+                    .stroke(Color(.systemGray5), lineWidth: 14)
+                Circle()
+                    .trim(from: 0, to: hasRunCheckup ? CGFloat(securityScore) / 100 : 0)
+                    .stroke(scoreColor, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.easeOut(duration: 0.8), value: securityScore)
+                VStack(spacing: 2) {
+                    Text("\(securityScore)")
+                        .font(.system(size: 52, weight: .bold, design: .rounded))
+                        .foregroundStyle(scoreColor)
+                    Text("of 100")
+                        .font(AppTheme.captionFont)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 170, height: 170)
+            .accessibilityLabel("Security score \(securityScore) of 100")
+
+            Text(SecurityCheckup.scoreLabel(securityScore))
+                .font(AppTheme.headingFont)
+                .foregroundStyle(scoreColor)
+
+            if securityScore < 100 {
+                Text("See the checkup below for what to fix.")
+                    .font(AppTheme.captionFont)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .cardStyle()
+    }
+
+    // MARK: Scam analyzer entry
+
+    private var scamAnalyzerCard: some View {
+        NavigationLink {
+            ScamAnalyzerView()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "exclamationmark.shield.fill")
+                    .font(.title)
+                    .foregroundStyle(.orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Is this a scam?")
+                        .font(AppTheme.bodyFont)
+                        .foregroundStyle(.primary)
+                    Text("Paste a suspicious message or link and I'll check it")
+                        .font(AppTheme.captionFont)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardStyle()
     }
 
     // MARK: Connection + speed
@@ -291,8 +411,7 @@ struct SafetyView: View {
             }
 
             Button {
-                checkResults = SecurityCheckup.run()
-                hasRunCheckup = true
+                runCheckup()
             } label: {
                 Text(hasRunCheckup ? "Run checkup again" : "Run checkup")
                     .frame(maxWidth: .infinity)
