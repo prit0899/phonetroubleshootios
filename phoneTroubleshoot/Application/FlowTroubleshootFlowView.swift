@@ -69,18 +69,18 @@ struct TroubleshootFlowView: View {
             #if DEBUG
             .toolbar {
                 if case .idle = viewModel.state {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button {
-                            showingEval = true
-                        } label: {
-                            Image(systemName: "checklist")
-                        }
-                        .accessibilityLabel("API Evaluation")
-                    }
+//                    ToolbarItem(placement: .topBarLeading) {
+//                        Button {
+//                            showingEval = true
+//                        } label: {
+//                            Image(systemName: "checklist")
+//                        }
+//                        .accessibilityLabel("API Evaluation")
+//                    }
                 }
             }
             .sheet(isPresented: $showingEval) {
-                EvaluationView()
+//                EvaluationView()
             }
             .onAppear {
                 if ProcessInfo.processInfo.arguments.contains("-uiSeedFlow") {
@@ -98,13 +98,26 @@ struct TroubleshootFlowView: View {
 
             // Header
             VStack(spacing: AppTheme.standardPadding) {
-                Text("Describe your phone problem and I'll guide you through fixing it step by step")
-                    .font(AppTheme.bodyFont)
+                Image(systemName: "wrench.and.screwdriver.fill")
+                    .font(.system(size: 38, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 84, height: 84)
+                    .background(Circle().fill(AppTheme.accentGradient))
+                    .shadow(color: AppTheme.primaryAction.opacity(0.35), radius: 12, x: 0, y: 6)
+
+                Text("What's wrong with your phone?")
+                    .font(AppTheme.headingFont)
+                    .foregroundColor(AppTheme.primaryText)
+                    .multilineTextAlignment(.center)
+
+                Text("Describe the problem and I'll guide you through fixing it, one step at a time")
+                    .font(AppTheme.captionFont)
                     .foregroundColor(AppTheme.secondaryText)
                     .multilineTextAlignment(.center)
 
                 backendStatusBadge
             }
+            .frame(maxWidth: .infinity)
             .cardStyle()
             
             // Enhanced input with text field and microphone

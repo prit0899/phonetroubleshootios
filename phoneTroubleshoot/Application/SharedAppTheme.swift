@@ -47,6 +47,11 @@ struct AppTheme {
     
     /// Primary action buttons (blue)
     static let primaryAction = Color(.systemBlue)
+
+    /// Signature gradient used for primary buttons, hero icons, and the score ring.
+    static let accentGradient = LinearGradient(
+        colors: [Color(.systemBlue), Color(.systemIndigo)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
     
     // MARK: - Spacing
     
@@ -64,8 +69,11 @@ struct AppTheme {
     /// Minimum button height for easy tapping
     static let buttonHeight: CGFloat = 60
     
-    /// Corner radius for buttons and cards
-    static let cornerRadius: CGFloat = 12
+    /// Corner radius for buttons
+    static let cornerRadius: CGFloat = 14
+
+    /// Larger radius for cards
+    static let cardRadius: CGFloat = 20
     
     // MARK: - Components
     
@@ -92,14 +100,26 @@ struct AppTheme {
                 .frame(maxWidth: .infinity)
                 .frame(height: AppTheme.buttonHeight)
                 .background(
-                    RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
-                        .fill(isEnabled ? backgroundColor : Color(.systemGray5))
+                    Group {
+                        if isEnabled {
+                            // The default blue gets the signature gradient; custom colors
+                            // (e.g. red delete bars) get a matching two-tone gradient.
+                            RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                                .fill(LinearGradient(
+                                    colors: [backgroundColor, backgroundColor.opacity(0.75)],
+                                    startPoint: .top, endPoint: .bottom))
+                                .shadow(color: backgroundColor.opacity(0.35), radius: 8, x: 0, y: 4)
+                        } else {
+                            RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                                .fill(Color(.systemGray5))
+                        }
+                    }
                 )
-                .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
+                .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
                 .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
         }
     }
-    
+
     /// Secondary button style with outline
     struct SecondaryButton: ButtonStyle {
         let borderColor: Color
@@ -137,11 +157,31 @@ struct AppTheme {
             content
                 .padding(AppTheme.standardPadding)
                 .background(
-                    RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
-                        .fill(Color(.systemBackground))
-                        .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+                    RoundedRectangle(cornerRadius: AppTheme.cardRadius)
+                        .fill(Color(.secondarySystemGroupedBackground))
+                        .shadow(color: .black.opacity(0.07), radius: 12, x: 0, y: 5)
                 )
         }
+    }
+}
+
+/// SF Symbol on a soft colored rounded square — the visual anchor for list rows,
+/// in the style of iOS Settings.
+struct IconBadge: View {
+    let systemName: String
+    let color: Color
+    var size: CGFloat = 44
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: size * 0.5, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(
+                RoundedRectangle(cornerRadius: size * 0.28)
+                    .fill(LinearGradient(colors: [color, color.opacity(0.72)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+            )
     }
 }
 

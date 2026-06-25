@@ -269,22 +269,28 @@ struct SafetyView: View {
         VStack(spacing: AppTheme.standardPadding) {
             ZStack {
                 Circle()
-                    .stroke(Color(.systemGray5), lineWidth: 14)
+                    .stroke(Color(.systemGray5), lineWidth: 16)
                 Circle()
                     .trim(from: 0, to: hasRunCheckup ? CGFloat(securityScore) / 100 : 0)
-                    .stroke(scoreColor, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .stroke(
+                        LinearGradient(colors: [scoreColor, scoreColor.opacity(0.55)],
+                                       startPoint: .top, endPoint: .bottom),
+                        style: StrokeStyle(lineWidth: 16, lineCap: .round))
                     .rotationEffect(.degrees(-90))
+                    .shadow(color: scoreColor.opacity(0.45), radius: 10)
                     .animation(.easeOut(duration: 0.8), value: securityScore)
                 VStack(spacing: 2) {
                     Text("\(securityScore)")
-                        .font(.system(size: 52, weight: .bold, design: .rounded))
+                        .font(.system(size: 54, weight: .heavy, design: .rounded))
                         .foregroundStyle(scoreColor)
+                        .contentTransition(.numericText())
                     Text("of 100")
                         .font(AppTheme.captionFont)
                         .foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 170, height: 170)
+            .frame(width: 175, height: 175)
+            .padding(.top, 6)
             .accessibilityLabel("Security score \(securityScore) of 100")
 
             Text(SecurityCheckup.scoreLabel(securityScore))
@@ -308,9 +314,7 @@ struct SafetyView: View {
             ScamAnalyzerView()
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: "exclamationmark.shield.fill")
-                    .font(.title)
-                    .foregroundStyle(.orange)
+                IconBadge(systemName: "exclamationmark.shield.fill", color: .orange)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Is this a scam?")
                         .font(AppTheme.bodyFont)

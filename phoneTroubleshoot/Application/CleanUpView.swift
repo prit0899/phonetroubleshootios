@@ -267,9 +267,7 @@ struct CleanUpView: View {
     private var cacheCard: some View {
         VStack(alignment: .leading, spacing: AppTheme.standardPadding) {
             HStack {
-                Image(systemName: "trash.circle.fill")
-                    .font(.title)
-                    .foregroundStyle(.blue)
+                IconBadge(systemName: "trash.fill", color: .blue)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("App cache")
                         .font(AppTheme.bodyFont)
@@ -312,28 +310,28 @@ struct CleanUpView: View {
 
             NavigationLink(value: CleanupRoute.photos(.largeVideos)) {
                 photoRow(icon: "video.fill", title: "Large videos",
-                         subtitle: "Videos are usually the biggest space users")
+                         subtitle: "Videos are usually the biggest space users", color: .purple)
             }
 
             Divider()
 
             NavigationLink(value: CleanupRoute.photos(.largePhotos)) {
                 photoRow(icon: "photo.fill", title: "Large photos",
-                         subtitle: "Your biggest pictures, largest first")
+                         subtitle: "Your biggest pictures, largest first", color: .orange)
             }
 
             Divider()
 
             NavigationLink(value: CleanupRoute.duplicates) {
                 photoRow(icon: "square.on.square", title: "Duplicate photos",
-                         subtitle: "Find copies and keep just one")
+                         subtitle: "Find copies and keep just one", color: .teal)
             }
 
             Divider()
 
             NavigationLink(value: CleanupRoute.photos(.screenshots)) {
                 photoRow(icon: "camera.viewfinder", title: "Screenshots",
-                         subtitle: "Screen pictures that pile up over time")
+                         subtitle: "Screen pictures that pile up over time", color: .blue)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -347,7 +345,7 @@ struct CleanUpView: View {
 
             NavigationLink(value: CleanupRoute.largeFiles) {
                 photoRow(icon: "folder.fill", title: "Large files",
-                         subtitle: "Pick a folder in Files to find big files")
+                         subtitle: "Pick a folder in Files to find big files", color: .indigo)
             }
 
             Divider()
@@ -356,7 +354,8 @@ struct CleanUpView: View {
                 openWhatsApp()
             } label: {
                 photoRow(icon: "message.fill", title: "WhatsApp storage",
-                         subtitle: "Opens WhatsApp’s own Manage Storage (iOS can’t clean it from here)")
+                         subtitle: "Opens WhatsApp’s own Manage Storage (iOS can’t clean it from here)",
+                         color: .green)
             }
             .buttonStyle(.plain)
         }
@@ -373,9 +372,9 @@ struct CleanUpView: View {
         }
     }
 
-    private func photoRow(icon: String, title: String, subtitle: String) -> some View {
+    private func photoRow(icon: String, title: String, subtitle: String, color: Color = .blue) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: icon).font(.title2).foregroundStyle(.blue).frame(width: 36)
+            IconBadge(systemName: icon, color: color)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(AppTheme.bodyFont).foregroundStyle(.primary)
                 Text(subtitle).font(AppTheme.captionFont).foregroundStyle(.secondary)

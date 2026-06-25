@@ -39,6 +39,7 @@ struct RootTabView: View {
                     Label("History", systemImage: "clock.arrow.circlepath")
                 }
         }
+        .tint(AppTheme.primaryAction)
     }
 }
 
