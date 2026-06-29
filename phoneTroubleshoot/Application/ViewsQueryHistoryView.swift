@@ -178,6 +178,7 @@ struct QueryHistoryView: View {
     
     private func deleteOldQueries() {
         Task {
+            try? await Task.sleep(nanoseconds: 500_000_000)  // 0.5s wait for DB init
             await database.deleteOldQueries(olderThanDays: 30)
             await loadData()
         }

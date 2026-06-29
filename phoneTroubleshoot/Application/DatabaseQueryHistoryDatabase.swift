@@ -40,8 +40,12 @@ final class QueryHistoryDatabase: @unchecked Sendable {
     private let dbLock = NSLock()
     
     private init() {
-        Task {
-            await setupDatabase()
+        self.dbLock.withLock {
+            guard let dbPath = getDatabasePath() else { return }
+            let openResult = sqlite3_open(dbPath.path, &self.db)
+            if openResult == SQLITE_OK {
+                self.createTables()
+            }
         }
     }
     
@@ -53,19 +57,19 @@ final class QueryHistoryDatabase: @unchecked Sendable {
             }
         }
     }
-
+    
     /// Tells SQLite to copy bound strings. Required because Swift `String`s bridged to
     /// `const char *` are only valid for the duration of the bind call, not until `step()`.
     private static let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
-
+    
     /// Debug-only logging; compiled out of release builds.
     private static func dbLog(_ message: @autoclosure () -> String) {
-        #if DEBUG
+#if DEBUG
         print(message())
-        #endif
+#endif
     }
-
-
+    
+    
     // MARK: - Database Setup
     
     private func setupDatabase() async {
@@ -105,7 +109,7 @@ final class QueryHistoryDatabase: @unchecked Sendable {
         let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
         return documentsPath?.appendingPathComponent("query_history.sqlite")
     }
-
+    
     /// On-disk path of the SQLite file, for pulling it off the device/simulator.
     var databaseFilePath: String? { getDatabasePath()?.path }
     
@@ -139,7 +143,7 @@ final class QueryHistoryDatabase: @unchecked Sendable {
         } else {
             Self.dbLog("✅ Index created successfully")
         }
-
+        
         // Evaluation harness table: one graded row per dataset query (id 1..N).
         let createEvalSQL = """
             CREATE TABLE IF NOT EXISTS eval_results (
@@ -194,7 +198,7 @@ final class QueryHistoryDatabase: @unchecked Sendable {
                         Self.dbLog("✅ SQL statement prepared successfully")
                         
                         sqlite3_bind_text(statement, 1, queryText, -1, Self.SQLITE_TRANSIENT)
-
+                        
                         if let predictedIntent = response?.predictedIntent {
                             sqlite3_bind_text(statement, 2, predictedIntent, -1, Self.SQLITE_TRANSIENT)
                             Self.dbLog("🔍 Binding predicted intent: \(predictedIntent)")
@@ -405,12 +409,12 @@ final class QueryHistoryDatabase: @unchecked Sendable {
                 
                 self.dbLock.withLock {
                     let cutoffDate = Date().addingTimeInterval(-Double(olderThanDays * 24 * 60 * 60))
-                    let deleteSQL = "DELETE FROM query_history WHERE timestamp < ?;"
-                    
+                    let deleteSQL = "DELETE FROM query_history;"
+
                     var statement: OpaquePointer?
                     
                     if sqlite3_prepare_v2(self.db, deleteSQL, -1, &statement, nil) == SQLITE_OK {
-                        sqlite3_bind_double(statement, 1, cutoffDate.timeIntervalSince1970)
+                        //sqlite3_bind_double(statement, 1, cutoffDate.timeIntervalSince1970)
                         
                         if sqlite3_step(statement) == SQLITE_DONE {
                             let deletedRows = sqlite3_changes(self.db)
@@ -427,9 +431,9 @@ final class QueryHistoryDatabase: @unchecked Sendable {
             }
         }
     }
-
+    
     // MARK: - Evaluation harness
-
+    
     /// Insert or update a graded evaluation row, keyed on its dataset `id`.
     func upsertEvalResult(_ r: EvalResult) async {
         await withCheckedContinuation { continuation in
@@ -438,7 +442,7 @@ final class QueryHistoryDatabase: @unchecked Sendable {
                     continuation.resume()
                     return
                 }
-
+                
                 self.dbLock.withLock {
                     let sql = """
                         INSERT INTO eval_results
@@ -459,7 +463,7 @@ final class QueryHistoryDatabase: @unchecked Sendable {
                             notes               = excluded.notes,
                             updated_at          = excluded.updated_at;
                     """
-
+                    
                     var stmt: OpaquePointer?
                     defer { sqlite3_finalize(stmt) }
                     guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
@@ -467,7 +471,7 @@ final class QueryHistoryDatabase: @unchecked Sendable {
                         continuation.resume()
                         return
                     }
-
+                    
                     sqlite3_bind_int(stmt, 1, Int32(r.id))
                     Self.bindText(stmt, 2, r.queryText)
                     Self.bindOptionalText(stmt, 3, r.trueIntent)
@@ -480,7 +484,7 @@ final class QueryHistoryDatabase: @unchecked Sendable {
                     Self.bindOptionalText(stmt, 10, r.route)
                     Self.bindOptionalText(stmt, 11, r.notes)
                     sqlite3_bind_double(stmt, 12, Date().timeIntervalSince1970)
-
+                    
                     if sqlite3_step(stmt) != SQLITE_DONE {
                         Self.dbLog("❌ Eval upsert failed: \(String(cString: sqlite3_errmsg(db)))")
                     }
@@ -489,7 +493,7 @@ final class QueryHistoryDatabase: @unchecked Sendable {
             }
         }
     }
-
+    
     /// Fetch all graded evaluation rows, ordered by dataset id.
     func getEvalResults() async -> [EvalResult] {
         await withCheckedContinuation { continuation in
@@ -498,7 +502,7 @@ final class QueryHistoryDatabase: @unchecked Sendable {
                     continuation.resume(returning: [])
                     return
                 }
-
+                
                 var rows: [EvalResult] = []
                 self.dbLock.withLock {
                     let sql = """
@@ -509,7 +513,7 @@ final class QueryHistoryDatabase: @unchecked Sendable {
                     var stmt: OpaquePointer?
                     defer { sqlite3_finalize(stmt) }
                     guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
-
+                    
                     while sqlite3_step(stmt) == SQLITE_ROW {
                         rows.append(EvalResult(
                             id: Int(sqlite3_column_int(stmt, 0)),
@@ -530,9 +534,9 @@ final class QueryHistoryDatabase: @unchecked Sendable {
             }
         }
     }
-
+    
     // MARK: - Bind / read helpers (NULL-aware)
-
+    
     private static func bindText(_ stmt: OpaquePointer?, _ idx: Int32, _ value: String) {
         sqlite3_bind_text(stmt, idx, value, -1, SQLITE_TRANSIENT)
     }

@@ -82,6 +82,50 @@
             endingLineNumber = "48"
             landmarkName = "body"
             landmarkType = "24">
+            <Locations>
+               <Location
+                  uuid = "173C0840-7835-46D1-A1ED-E9ECCBD07999 - 8f8b2c96379437a3"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #1 () -&gt; SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;&lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.idleView : some&gt;&gt;.0, &lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.loadingView : some&gt;&gt;.0&gt;, SwiftUI._ConditionalContent&lt;phoneTroubleshoot.CheckQuestionView, phoneTroubleshoot.StepByStepView&gt;&gt;, SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;phoneTroubleshoot.VerifyView, phoneTroubleshoot.FallbackView&gt;, SwiftUI._ConditionalContent&lt;phoneTroubleshoot.DoneView, &lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.errorView(Swift.String) -&gt; some&gt;&gt;.0&gt;&gt;&gt; in closure #1 () -&gt; &lt;&lt;opaque return type of SwiftUI.View.onAppear(perform: Swift.Optional&lt;() -&gt; ()&gt;) -&gt; some&gt;&gt;.0 in phoneTroubleshoot.TroubleshootFlowView.body.getter : some"
+                  moduleName = "phoneTroubleshoot.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/prit/Documents/GitHub2/phonetroubleshootios/phoneTroubleshoot/Application/FlowTroubleshootFlowView.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "48"
+                  endingLineNumber = "48">
+               </Location>
+               <Location
+                  uuid = "173C0840-7835-46D1-A1ED-E9ECCBD07999 - 6becdc4fb794d44d"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #4 () -&gt; () in closure #1 () -&gt; SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;&lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.idleView : some&gt;&gt;.0, &lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.loadingView : some&gt;&gt;.0&gt;, SwiftUI._ConditionalContent&lt;phoneTroubleshoot.CheckQuestionView, phoneTroubleshoot.StepByStepView&gt;&gt;, SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;phoneTroubleshoot.VerifyView, phoneTroubleshoot.FallbackView&gt;, SwiftUI._ConditionalContent&lt;phoneTroubleshoot.DoneView, &lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.errorView(Swift.String) -&gt; some&gt;&gt;.0&gt;&gt;&gt; in closure #1 () -&gt; &lt;&lt;opaque return type of SwiftUI.View.onAppear(perform: Swift.Optional&lt;() -&gt; ()&gt;) -&gt; some&gt;&gt;.0 in phoneTroubleshoot.TroubleshootFlowView.body.getter : some"
+                  moduleName = "phoneTroubleshoot.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/prit/Documents/GitHub2/phonetroubleshootios/phoneTroubleshoot/Application/FlowTroubleshootFlowView.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "48"
+                  endingLineNumber = "48">
+               </Location>
+               <Location
+                  uuid = "173C0840-7835-46D1-A1ED-E9ECCBD07999 - b085a6004acc3e42"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #5 () -&gt; () in closure #1 () -&gt; SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;&lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.idleView : some&gt;&gt;.0, &lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.loadingView : some&gt;&gt;.0&gt;, SwiftUI._ConditionalContent&lt;phoneTroubleshoot.CheckQuestionView, phoneTroubleshoot.StepByStepView&gt;&gt;, SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;phoneTroubleshoot.VerifyView, phoneTroubleshoot.FallbackView&gt;, SwiftUI._ConditionalContent&lt;phoneTroubleshoot.DoneView, &lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.errorView(Swift.String) -&gt; some&gt;&gt;.0&gt;&gt;&gt; in closure #1 () -&gt; &lt;&lt;opaque return type of SwiftUI.View.onAppear(perform: Swift.Optional&lt;() -&gt; ()&gt;) -&gt; some&gt;&gt;.0 in phoneTroubleshoot.TroubleshootFlowView.body.getter : some"
+                  moduleName = "phoneTroubleshoot.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/prit/Documents/GitHub2/phonetroubleshootios/phoneTroubleshoot/Application/FlowTroubleshootFlowView.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "48"
+                  endingLineNumber = "48">
+               </Location>
+            </Locations>
          </BreakpointContent>
       </BreakpointProxy>
       <BreakpointProxy
@@ -98,6 +142,36 @@
             endingLineNumber = "38"
             landmarkName = "body"
             landmarkType = "24">
+            <Locations>
+               <Location
+                  uuid = "7056B440-C392-4283-86CE-A8B07ABA28BC - 8f8b2c96379434f8"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #1 () -&gt; SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;&lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.idleView : some&gt;&gt;.0, &lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.loadingView : some&gt;&gt;.0&gt;, SwiftUI._ConditionalContent&lt;phoneTroubleshoot.CheckQuestionView, phoneTroubleshoot.StepByStepView&gt;&gt;, SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;phoneTroubleshoot.VerifyView, phoneTroubleshoot.FallbackView&gt;, SwiftUI._ConditionalContent&lt;phoneTroubleshoot.DoneView, &lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.errorView(Swift.String) -&gt; some&gt;&gt;.0&gt;&gt;&gt; in closure #1 () -&gt; &lt;&lt;opaque return type of SwiftUI.View.onAppear(perform: Swift.Optional&lt;() -&gt; ()&gt;) -&gt; some&gt;&gt;.0 in phoneTroubleshoot.TroubleshootFlowView.body.getter : some"
+                  moduleName = "phoneTroubleshoot.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/prit/Documents/GitHub2/phonetroubleshootios/phoneTroubleshoot/Application/FlowTroubleshootFlowView.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "39"
+                  endingLineNumber = "39">
+               </Location>
+               <Location
+                  uuid = "7056B440-C392-4283-86CE-A8B07ABA28BC - 1abe21ccb2e48314"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #2 () -&gt; () in closure #1 () -&gt; SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;&lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.idleView : some&gt;&gt;.0, &lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.loadingView : some&gt;&gt;.0&gt;, SwiftUI._ConditionalContent&lt;phoneTroubleshoot.CheckQuestionView, phoneTroubleshoot.StepByStepView&gt;&gt;, SwiftUI._ConditionalContent&lt;SwiftUI._ConditionalContent&lt;phoneTroubleshoot.VerifyView, phoneTroubleshoot.FallbackView&gt;, SwiftUI._ConditionalContent&lt;phoneTroubleshoot.DoneView, &lt;&lt;opaque return type of phoneTroubleshoot.TroubleshootFlowView.errorView(Swift.String) -&gt; some&gt;&gt;.0&gt;&gt;&gt; in closure #1 () -&gt; &lt;&lt;opaque return type of SwiftUI.View.onAppear(perform: Swift.Optional&lt;() -&gt; ()&gt;) -&gt; some&gt;&gt;.0 in phoneTroubleshoot.TroubleshootFlowView.body.getter : some"
+                  moduleName = "phoneTroubleshoot.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/prit/Documents/GitHub2/phonetroubleshootios/phoneTroubleshoot/Application/FlowTroubleshootFlowView.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "39"
+                  endingLineNumber = "39">
+               </Location>
+            </Locations>
          </BreakpointContent>
       </BreakpointProxy>
       <BreakpointProxy
@@ -273,6 +347,54 @@
             startingLineNumber = "281"
             endingLineNumber = "281"
             landmarkName = "processProblem(_:)"
+            landmarkType = "7">
+         </BreakpointContent>
+      </BreakpointProxy>
+      <BreakpointProxy
+         BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
+         <BreakpointContent
+            uuid = "9556B6BE-877E-4B35-B7AD-67C32B9E82DC"
+            shouldBeEnabled = "Yes"
+            ignoreCount = "0"
+            continueAfterRunningActions = "No"
+            filePath = "phoneTroubleshoot/Application/DatabaseQueryHistoryDatabase.swift"
+            startingColumnNumber = "9223372036854775807"
+            endingColumnNumber = "9223372036854775807"
+            startingLineNumber = "329"
+            endingLineNumber = "329"
+            landmarkName = "getRecentQueries(limit:)"
+            landmarkType = "7">
+         </BreakpointContent>
+      </BreakpointProxy>
+      <BreakpointProxy
+         BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
+         <BreakpointContent
+            uuid = "3C6FA4D5-C51F-4048-82B0-0D7B78463FA8"
+            shouldBeEnabled = "Yes"
+            ignoreCount = "0"
+            continueAfterRunningActions = "No"
+            filePath = "phoneTroubleshoot/Application/DatabaseQueryHistoryDatabase.swift"
+            startingColumnNumber = "9223372036854775807"
+            endingColumnNumber = "9223372036854775807"
+            startingLineNumber = "336"
+            endingLineNumber = "336"
+            landmarkName = "getRecentQueries(limit:)"
+            landmarkType = "7">
+         </BreakpointContent>
+      </BreakpointProxy>
+      <BreakpointProxy
+         BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
+         <BreakpointContent
+            uuid = "B0A4D0C0-34B0-4F58-9F19-1389E68EEA9B"
+            shouldBeEnabled = "Yes"
+            ignoreCount = "0"
+            continueAfterRunningActions = "No"
+            filePath = "phoneTroubleshoot/Application/DatabaseQueryHistoryDatabase.swift"
+            startingColumnNumber = "9223372036854775807"
+            endingColumnNumber = "9223372036854775807"
+            startingLineNumber = "397"
+            endingLineNumber = "397"
+            landmarkName = "getQueryStats()"
             landmarkType = "7">
          </BreakpointContent>
       </BreakpointProxy>
